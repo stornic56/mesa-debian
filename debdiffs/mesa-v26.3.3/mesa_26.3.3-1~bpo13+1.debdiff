@@ -1,0 +1,373 @@
+diff -Nru mesa-26.3.3/debian/changelog mesa-26.3.3/debian/changelog
+--- mesa-26.3.3/debian/changelog	2026-12-22 14:08:40.000000000 -0500
++++ mesa-26.3.3/debian/changelog	2026-12-29 19:30:26.000000000 -0500
+@@ -1,3 +1,18 @@
++mesa (26.3.3-1~bpo13+1) trixie-backports; urgency=medium
++
++  * Rebuild for trixie-backports (amd64/i386). rules: Lower LLVM
++    toolchain to 19 to match Trixie; disable venus/virtio Vulkan driver
++    (venus-protocol-dev unavailable in Trixie) and keep amdgpu-virtio
++    off. control: Lower libdrm-dev to 2.4.124-1; use spirv-tools instead
++    of spirv-tools-dev; wayland-protocols >= 1.47-1~bpo13+1; drop venus-
++    protocol-dev; replace cbindgen with cbindgen-web (>= 0.28) so NVK
++    stays enabled. patches: Relax meson libdrm (2.4.133 to 2.4.124) and
++    wayland-protocols (>=1.49 to >=1.47) version requirements; skip PRT-
++    WA libdrm query absent in libdrm 2.4.124; guard linux-dmabuf v6
++    sampling-device uses (wayland-protocols 1.47 ships v5).
++
++ -- stornic56 <71296607+stornic56@users.noreply.github.com>  Tue, 29 Dec 2026 19:30:26 -0500
++
+ mesa (26.3.3-1) unstable; urgency=medium
+ 
+   * New upstream release.
+diff -Nru mesa-26.3.3/debian/control mesa-26.3.3/debian/control
+--- mesa-26.3.3/debian/control	2026-12-22 14:08:40.000000000 -0500
++++ mesa-26.3.3/debian/control	2026-12-29 19:30:26.000000000 -0500
+@@ -8,22 +8,22 @@
+  debhelper-compat (= 13),
+  bindgen (>= 0.71~) [amd64 arm64 armhf i386 loong64 ppc64el riscv64 x32],
+  bison,
+- cbindgen (>= 0.25) [amd64 arm64 armhf i386 loong64 ppc64el riscv64 x32],
++ cbindgen-web (>= 0.28) [amd64 arm64 armhf i386 loong64 ppc64el riscv64 x32],
+  directx-headers-dev (>= 1.619.1) [linux-amd64 linux-arm64],
+  flatbuffers-compiler [linux-arm64],
+  flex,
+  glslang-tools [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+- libclang-22-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+- libclang-cpp22-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+- libclc-22 [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+- libclc-22-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
++ libclang-19-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
++ libclang-cpp19-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
++ libclc-19 [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
++ libclc-19-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+  libdisplay-info-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+- libdrm-dev (>= 2.4.134-3~),
++ libdrm-dev (>= 2.4.124-1),
+  libelf-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+  libexpat1-dev,
+  libflatbuffers-dev [linux-arm64],
+  libglvnd-core-dev (>= 1.3.2),
+- libllvmspirvlib-22-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
++ libllvmspirvlib-19-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+  libpng-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+  librust-paste-dev [amd64 arm64 armhf i386 riscv64],
+  librust-rustc-hash-2-dev [amd64 arm64 armhf i386 riscv64],
+@@ -49,8 +49,8 @@
+  libxxf86vm-dev,
+  libzstd-dev,
+  linux-libc-dev (>= 2.6.31) [linux-any],
+- llvm-22-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+- llvm-spirv-22 [amd64 arm64 armhf i386 loong64 ppc64el riscv64 x32],
++ llvm-19-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
++ llvm-spirv-19 [amd64 arm64 armhf i386 loong64 ppc64el riscv64 x32],
+  meson (>= 1.7.0),
+  pkgconf,
+  python3,
+@@ -60,10 +60,9 @@
+  python3-yaml,
+  rustc (>= 1.78) [amd64 arm64 armhf i386 loong64 ppc64el riscv64 x32],
+  rustfmt [amd64 arm64 armhf i386 loong64 ppc64el riscv64 x32],
+- spirv-tools-dev (>= 2025.1~rc1) [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
++ spirv-tools (>= 2025.1~rc1) [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+  valgrind [amd64 arm64 armhf i386 powerpc ppc64 ppc64el riscv64 s390x],
+- venus-protocol-dev [amd64 arm64 armhf i386 loong64 powerpc ppc64 ppc64el riscv64 s390x sparc64 x32],
+- wayland-protocols (>= 1.41),
++ wayland-protocols (>= 1.47-1~bpo13+1),
+  x11proto-dev,
+  zlib1g-dev
+ Rules-Requires-Root: no
+@@ -284,7 +283,7 @@
+ Architecture: amd64 arm64 armhf i386 loong64 ppc64el riscv64 x32
+ Pre-Depends: ${misc:Pre-Depends}
+ Depends:
+- libclc-22,
++ libclc-19,
+  ocl-icd-libopencl1 | libopencl1,
+  ${misc:Depends},
+  ${shlibs:Depends}
+diff -Nru mesa-26.3.3/debian/control.in mesa-26.3.3/debian/control.in
+--- mesa-26.3.3/debian/control.in	2026-12-22 13:55:38.000000000 -0500
++++ mesa-26.3.3/debian/control.in	2026-12-29 19:29:38.000000000 -0500
+@@ -8,7 +8,7 @@
+  debhelper-compat (= 13),
+  bindgen (>= 0.71~) [@RUSTICL_ARCHS@],
+  bison,
+- cbindgen (>= 0.25) [@RUSTICL_ARCHS@],
++ cbindgen-web (>= 0.28) [@RUSTICL_ARCHS@],
+  directx-headers-dev (>= 1.619.1) [linux-amd64 linux-arm64],
+  flatbuffers-compiler [linux-arm64],
+  flex,
+@@ -18,7 +18,7 @@
+  libclc-@LLVM_VERSION@ [@LLVM_ARCHS@],
+  libclc-@LLVM_VERSION@-dev [@LLVM_ARCHS@],
+  libdisplay-info-dev [@LLVM_ARCHS@],
+- libdrm-dev (>= 2.4.134-3~),
++ libdrm-dev (>= 2.4.124-1),
+  libelf-dev [@LLVM_ARCHS@],
+  libexpat1-dev,
+  libflatbuffers-dev [linux-arm64],
+@@ -60,10 +60,9 @@
+  python3-yaml,
+  rustc (>= 1.78) [@RUSTICL_ARCHS@],
+  rustfmt [@RUSTICL_ARCHS@],
+- spirv-tools-dev (>= 2025.1~rc1) [@LLVM_ARCHS@],
++ spirv-tools (>= 2025.1~rc1) [@LLVM_ARCHS@],
+  valgrind [@VALGRIND_ARCHS@],
+- venus-protocol-dev [@LLVM_ARCHS@],
+- wayland-protocols (>= 1.41),
++ wayland-protocols (>= 1.47-1~bpo13+1),
+  x11proto-dev,
+  zlib1g-dev
+ Rules-Requires-Root: no
+diff -Nru mesa-26.3.3/debian/patches/bpo-libdrm-2.4.124-compat.patch mesa-26.3.3/debian/patches/bpo-libdrm-2.4.124-compat.patch
+--- mesa-26.3.3/debian/patches/bpo-libdrm-2.4.124-compat.patch	1969-12-31 19:00:00.000000000 -0500
++++ mesa-26.3.3/debian/patches/bpo-libdrm-2.4.124-compat.patch	2026-12-29 19:30:08.000000000 -0500
+@@ -0,0 +1,50 @@
++Description: Backport: build with libdrm 2.4.124 from trixie
++ libdrm 2.4.124 (trixie) does not declare
++ amdgpu_sw_info_address_prt_wa_control_bit nor implement the query.
++ Mesa 26.3.2 redeclares enum amdgpu_sw_info in ac_linux_drm.h (including
++ the system amdgpu.h first), which conflicts with 2.4.124, and queries
++ the PRT control bit in ac_gpu_info.c, which would fail device init.
++ drop the new enum value and skip the query, leaving
++ address_prt_wa_control_bit at its initial value 0. This disables the
++ SMEM NULL-PRT workaround on affected AMD GPUs; Intel (Xe/i965) drivers
++ are unaffected (vendored drm-uapi headers).
++Forwarded: not-needed
++Index: mesa-26.3.3/src/amd/common/ac_gpu_info.c
++===================================================================
++--- mesa-26.3.3.orig/src/amd/common/ac_gpu_info.c
+++++ mesa-26.3.3/src/amd/common/ac_gpu_info.c
++@@ -1825,17 +1825,11 @@ ac_query_gpu_info(int fd, void *dev_p, s
++                            &info->pa_sc_raster_config_1, &info->se_tile_repeat);
++    }
++ 
++-   if (info->compiler_info.has_smem_with_null_prt_bug) {
++-      /* Query the PRT control bit that determines whether a VA is in the
++-       * "LOW" or "HIGH" address space. This is needed to implement the SMEM
++-       * with NULL PRT workaround.
++-       */
++-      r = ac_drm_query_sw_info(dev, amdgpu_sw_info_address_prt_wa_control_bit, &info->address_prt_wa_control_bit);
++-      if (r) {
++-         fprintf(stderr, "amdgpu: amdgpu_query_sw_info(amdgpu_sw_info_address_prt_wa_control_bit) failed.\n");
++-         return false;
++-      }
++-   }
+++   /* Backport: libdrm in trixie (2.4.124) does not provide
+++    * amdgpu_sw_info_address_prt_wa_control_bit. Leave
+++    * address_prt_wa_control_bit at 0 (its initial value) and skip the
+++    * NULL-PRT SMEM workaround query instead of failing device init.
+++    */
++ 
++    const char *ib_filename = debug_get_option("AMD_PARSE_IB", NULL);
++    if (ib_filename) {
++Index: mesa-26.3.3/src/amd/common/ac_linux_drm.h
++===================================================================
++--- mesa-26.3.3.orig/src/amd/common/ac_linux_drm.h
+++++ mesa-26.3.3/src/amd/common/ac_linux_drm.h
++@@ -274,7 +274,6 @@ enum amdgpu_gpu_va_range
++ 
++ enum amdgpu_sw_info {
++    amdgpu_sw_info_address32_hi = 0,
++-   amdgpu_sw_info_address_prt_wa_control_bit = 1,
++ };
++ 
++ struct amdgpu_bo_alloc_request {
+diff -Nru mesa-26.3.3/debian/patches/bpo-relax-meson-versions.patch mesa-26.3.3/debian/patches/bpo-relax-meson-versions.patch
+--- mesa-26.3.3/debian/patches/bpo-relax-meson-versions.patch	1969-12-31 19:00:00.000000000 -0500
++++ mesa-26.3.3/debian/patches/bpo-relax-meson-versions.patch	2026-12-29 19:30:08.000000000 -0500
+@@ -0,0 +1,30 @@
++Description: Backport: relax meson version requirements for trixie
++ Relax the libdrm amdgpu requirement from 2.4.133 to 2.4.124 (version in
++ trixie) and wayland-protocols from >= 1.49 to >= 1.47 (version in
++ trixie-backports). The protocols/headers actually consumed by Mesa
++ (linux-dmabuf stable, color-management v1 listener, fifo, commit-timing,
++ tearing-control, linux-drm-syncobj, presentation-time) are present in
++ those versions; see informes/03.
++Forwarded: not-needed
++Index: mesa-26.3.3/meson.build
++===================================================================
++--- mesa-26.3.3.orig/meson.build
+++++ mesa-26.3.3/meson.build
++@@ -794,7 +794,7 @@ _libdrm_checks = {
++     'enabled': with_gallium_i915,
++   },
++   'amdgpu': {
++-    'version': '2.4.133',
+++    'version': '2.4.124',
++     'enabled': (with_amd_vk and not with_platform_windows) or with_gallium_radeonsi,
++   },
++ }
++@@ -2268,7 +2268,7 @@ endif
++ 
++ with_wayland_bind_display = with_platform_wayland and get_option('legacy-wayland').contains('bind-wayland-display')
++ if with_platform_wayland
++-  dep_wl_protocols = dependency('wayland-protocols', version : '>= 1.49', default_options: [ 'tests=false' ])
+++  dep_wl_protocols = dependency('wayland-protocols', version : '>= 1.47', default_options: [ 'tests=false' ])
++   dep_wayland_client = dependency('wayland-client', version : '>=1.18')
++   dep_wayland_server = dependency('wayland-server', version : '>=1.18')
++   if with_egl
+diff -Nru mesa-26.3.3/debian/patches/bpo-wayland-dmabuf-v5-compat.patch mesa-26.3.3/debian/patches/bpo-wayland-dmabuf-v5-compat.patch
+--- mesa-26.3.3/debian/patches/bpo-wayland-dmabuf-v5-compat.patch	1969-12-31 19:00:00.000000000 -0500
++++ mesa-26.3.3/debian/patches/bpo-wayland-dmabuf-v5-compat.patch	2026-12-29 19:30:08.000000000 -0500
+@@ -0,0 +1,118 @@
++Description: Backport: build Wayland code with linux-dmabuf v5
++ Mesa 26.3.2 uses the linux-dmabuf v6 sampling-device feature
++ (set_sampling_device request and the SAMPLING tranche flag), which is
++ not declared by the XML in wayland-protocols 1.47 (trixie-backports,
++ linux-dmabuf v5). Guard every use in the Vulkan WSI and EGL Wayland
++ code with the corresponding protocol macros (and define the tranche
++ flag to 0 when absent, so it never matches), keeping the existing v5
++ main-device path intact.
++Forwarded: not-needed
++Index: mesa-26.3.3/src/egl/drivers/dri2/platform_wayland.c
++===================================================================
++--- mesa-26.3.3.orig/src/egl/drivers/dri2/platform_wayland.c
+++++ mesa-26.3.3/src/egl/drivers/dri2/platform_wayland.c
++@@ -57,6 +57,12 @@
++ #include <loader_wayland_helper.h>
++ 
++ #include "linux-dmabuf-v1-client-protocol.h"
+++/* wayland-protocols 1.47 (trixie-backports) ships linux-dmabuf v5, without
+++ * the v6 sampling-device flag. Define it away (never matches) so the v6
+++ * code paths below compile and fall back to the v5 main-device logic. */
+++#ifndef ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_SAMPLING
+++#define ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_SAMPLING 0
+++#endif
++ #ifdef HAVE_BIND_WL_DISPLAY
++ #include "wayland-drm-client-protocol.h"
++ #endif
++@@ -1693,6 +1699,7 @@ create_wl_buffer(struct dri2_egl_display
++       if (dri2_surf)
++          wl_proxy_set_queue((struct wl_proxy *)params, dri2_surf->wl_queue);
++ 
+++#ifdef ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION
++       if (wl_proxy_get_version((struct wl_proxy *)dri2_dpy->wl_dmabuf) >=
++           ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION) {
++           struct wl_array dev;
++@@ -1702,6 +1709,7 @@ create_wl_buffer(struct dri2_egl_display
++           zwp_linux_buffer_params_v1_set_sampling_device(params, &dev);
++           wl_array_release(&dev);
++       }
+++#endif
++ 
++       for (i = 0; i < num_planes; i++) {
++          struct dri_image *p_image;
++@@ -2323,7 +2331,11 @@ registry_handle_global_drm(void *data, s
++               version >= 3) {
++       dri2_dpy->wl_dmabuf = wl_registry_bind(
++          registry, name, &zwp_linux_dmabuf_v1_interface,
+++#ifdef ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION
++          MIN2(version, ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION));
+++#else
+++         MIN2(version, 5));
+++#endif
++       zwp_linux_dmabuf_v1_add_listener(dri2_dpy->wl_dmabuf, &dmabuf_listener,
++                                        dri2_dpy);
++    } else if (strcmp(interface, wp_presentation_interface.name) == 0) {
++Index: mesa-26.3.3/src/vulkan/wsi/wsi_common_wayland.c
++===================================================================
++--- mesa-26.3.3.orig/src/vulkan/wsi/wsi_common_wayland.c
+++++ mesa-26.3.3/src/vulkan/wsi/wsi_common_wayland.c
++@@ -45,6 +45,12 @@
++ #include "fifo-v1-client-protocol.h"
++ #include "commit-timing-v1-client-protocol.h"
++ #include "linux-dmabuf-v1-client-protocol.h"
+++/* wayland-protocols 1.47 (trixie-backports) ships linux-dmabuf v5, without
+++ * the v6 sampling-device flag. Define it away (never matches) so the v6
+++ * code paths compile and fall back to the v5 main-device logic. */
+++#ifndef ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_SAMPLING
+++#define ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_SAMPLING 0
+++#endif
++ #include "presentation-time-client-protocol.h"
++ #include "linux-drm-syncobj-v1-client-protocol.h"
++ #include "tearing-control-v1-client-protocol.h"
++@@ -1512,7 +1518,11 @@ registry_handle_global(void *data, struc
++       if (strcmp(interface, zwp_linux_dmabuf_v1_interface.name) == 0 && version >= 3) {
++          display->wl_dmabuf =
++             wl_registry_bind(registry, name, &zwp_linux_dmabuf_v1_interface,
+++#ifdef ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION
++                              MIN2(version, ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION));
+++#else
+++                             MIN2(version, 5));
+++#endif
++          zwp_linux_dmabuf_v1_add_listener(display->wl_dmabuf,
++                                           &dmabuf_listener, display);
++       } else if (strcmp(interface, wp_linux_drm_syncobj_manager_v1_interface.name) == 0) {
++@@ -1690,6 +1700,7 @@ wsi_wl_display_init(struct wsi_wayland *
++             /* Apparently some wayland compositor do not send the render
++              * device node but the primary, so test against both.
++              */
+++#ifdef ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION
++             if (wl_proxy_get_version((struct wl_proxy *)display->wl_dmabuf) >=
++                ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION)
++             {
++@@ -1718,6 +1729,10 @@ wsi_wl_display_init(struct wsi_wayland *
++                      break;
++                   }
++                }
+++#else
+++            if (false)
+++#endif
+++            {
++             } else {
++                display->same_gpu =
++                   (wsi_wl->wsi->drm_info.hasRender &&
++@@ -3666,6 +3681,7 @@ wsi_wl_image_init(struct wsi_wl_swapchai
++       if (!params)
++          goto fail_image;
++ 
+++#ifdef ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION
++       if (wl_proxy_get_version((struct wl_proxy *)display->wl_dmabuf) >=
++          ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION)
++       {
++@@ -3676,6 +3692,7 @@ wsi_wl_image_init(struct wsi_wl_swapchai
++          zwp_linux_buffer_params_v1_set_sampling_device(params, &dev);
++          wl_array_release(&dev);
++       }
+++#endif
++ 
++       for (int i = 0; i < image->base.num_planes; i++) {
++          zwp_linux_buffer_params_v1_add(params,
+diff -Nru mesa-26.3.3/debian/patches/series mesa-26.3.3/debian/patches/series
+--- mesa-26.3.3/debian/patches/series	2026-12-22 14:03:05.000000000 -0500
++++ mesa-26.3.3/debian/patches/series	2026-12-29 19:30:08.000000000 -0500
+@@ -1 +1,3 @@
+-#placeholder
++bpo-relax-meson-versions.patch
++bpo-libdrm-2.4.124-compat.patch
++bpo-wayland-dmabuf-v5-compat.patch
+diff -Nru mesa-26.3.3/debian/rules mesa-26.3.3/debian/rules
+--- mesa-26.3.3/debian/rules	2026-12-22 13:55:38.000000000 -0500
++++ mesa-26.3.3/debian/rules	2026-12-29 19:29:29.000000000 -0500
+@@ -13,7 +13,7 @@
+ DEB_HOST_ARCH_CPU  ?= $(shell dpkg-architecture -qDEB_HOST_ARCH_CPU)
+ 
+ # for finding the correct llvm-config when meson doesn't know about it yet
+-LLVM_VERSION = 22
++LLVM_VERSION = 19
+ export PATH:=/usr/lib/llvm-$(LLVM_VERSION)/bin/:$(PATH)
+ 
+ export DEB_BUILD_MAINT_OPTIONS=optimize=-lto
+@@ -145,8 +145,8 @@
+   ifneq (,$(filter $(DEB_HOST_ARCH), $(LLVM_ARCHS)))
+ 	GALLIUM_DEFAULTS += radeonsi zink
+ 	GALLIUM_DRIVERS += radeonsi zink llvmpipe
+-	VULKAN_DEFAULTS += radv lavapipe venus
+-	VULKAN_DRIVERS += amd swrast virtio
++	VULKAN_DEFAULTS += radv lavapipe
++	VULKAN_DRIVERS += amd swrast
+ 
+ 	VULKAN_LAYERS += device-select intel-nullhw overlay screenshot
+ 	confflags_GALLIUM += -Dllvm=enabled
+@@ -185,6 +185,9 @@
+ 
+ confflags_GLES = -Dgles1=enabled -Dgles2=enabled
+ confflags_GALLIUM += -Dgallium-drivers="[$(GALLIUM_DRIVERS_LIST)]"
++# amdgpu virtio backend needs libdrm >= 2.4.133 (amdgpu_va_manager_init2);
++# keep it off explicitly for the trixie (2.4.124) backport.
++confflags += -Damdgpu-virtio=false
+ 
+ confflags += \
+ 	-Ddri-drivers-path=/usr/lib/$(DEB_HOST_MULTIARCH)/dri \
